@@ -1,0 +1,243 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+--[[
+	WARNING: Heads up! This script has not been verified by ScriptBlox. Use at your own risk!
+]]
+for _, prom in next, workspace:GetDescendants() do
+  if prom:IsA("ProximityPrompt") then
+    prom.PromptButtonHoldBegan:Connect(function()
+       if prom.HoldDuration <= 0 then return end
+      fireproximityprompt(prom, 0)
+    end)
+  end
+end
+
+workspace.DescendantAdded:Connect(function(class)
+  if class:IsA("ProximityPrompt") then
+    class.PromptButtonHoldBegan:Connect(function()
+        if class.HoldDuration <= 0 then return end
+      fireproximityprompt(class, 0)
+    end)
+  end
+end)
+
+local Player = Players.LocalPlayer
+
+-- Удаляем старый GUI
+pcall(function()
+	if game.CoreGui:FindFirstChild("dezlife") then
+		game.CoreGui.dezlife:Destroy()
+	end
+end)
+
+-- GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "dezlife"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = game.CoreGui
+
+-- Сообщение при запуске
+local Warning = Instance.new("TextLabel")
+Warning.Size = UDim2.new(0, 500, 0, 60)
+Warning.Position = UDim2.new(0.5, -250, 0.12, 0)
+Warning.BackgroundTransparency = 1
+Warning.Text = "!The script is created for private server!"
+Warning.Font = Enum.Font.GothamBold
+Warning.TextScaled = true
+Warning.TextColor3 = Color3.fromRGB(255, 80, 80)
+Warning.Parent = ScreenGui
+
+task.spawn(function()
+	task.wait(2)
+	if Warning then
+		Warning:Destroy()
+	end
+end)
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.new(0, 280, 0, 290)
+Main.Position = UDim2.new(0.5, -140, 0.5, -145)
+Main.BackgroundColor3 = Color3.fromRGB(18,18,18)
+Main.BorderSizePixel = 0
+Main.Parent = ScreenGui
+
+local Corner = Instance.new("UICorner")
+Corner.CornerRadius = UDim.new(0,18)
+Corner.Parent = Main
+
+local Stroke = Instance.new("UIStroke")
+Stroke.Thickness = 2
+Stroke.Color = Color3.fromRGB(0,170,255)
+Stroke.Parent = Main
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1,0,0,40)
+Title.BackgroundTransparency = 1
+Title.Text = "dezlife For PRIVATE SERVER"
+Title.Font = Enum.Font.GothamBold
+Title.TextScaled = true
+Title.TextColor3 = Color3.fromRGB(255,255,255)
+Title.Parent = Main
+
+local function CreateButton(Text, Y)
+	local Button = Instance.new("TextButton")
+	Button.Size = UDim2.new(0.9,0,0,45)
+	Button.Position = UDim2.new(0.05,0,0,Y)
+	Button.BackgroundColor3 = Color3.fromRGB(35,35,35)
+	Button.TextColor3 = Color3.fromRGB(255,255,255)
+	Button.TextScaled = true
+	Button.Font = Enum.Font.GothamBold
+	Button.Text = Text
+	Button.Parent = Main
+
+	local Corner = Instance.new("UICorner")
+	Corner.CornerRadius = UDim.new(0,12)
+	Corner.Parent = Button
+
+	return Button
+end
+
+local InstantSteal = CreateButton("Instant Steal", 55)
+local Forward = CreateButton("Flash step", 110)
+local NoClipButton = CreateButton("NoClip : OFF", 165)
+local FloatButton = CreateButton("Float : OFF", 220)
+
+-- Перетаскивание (телефон + ПК)
+local Dragging = false
+local DragStart
+local StartPos
+
+Main.InputBegan:Connect(function(Input)
+	if Input.UserInputType == Enum.UserInputType.MouseButton1
+	or Input.UserInputType == Enum.UserInputType.Touch then
+
+		Dragging = true
+		DragStart = Input.Position
+		StartPos = Main.Position
+
+		Input.Changed:Connect(function()
+			if Input.UserInputState == Enum.UserInputState.End then
+				Dragging = false
+			end
+		end)
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(Input)
+	if Dragging and (
+		Input.UserInputType == Enum.UserInputType.MouseMovement
+		or Input.UserInputType == Enum.UserInputType.Touch
+	) then
+
+		local Delta = Input.Position - DragStart
+
+		Main.Position = UDim2.new(
+			StartPos.X.Scale,
+			StartPos.X.Offset + Delta.X,
+			StartPos.Y.Scale,
+			StartPos.Y.Offset + Delta.Y
+		)
+	end
+end)
+
+-- Instant Steal
+InstantSteal.MouseButton1Click:Connect(function()
+	local Character = Player.Character
+	if not Character then return end
+
+	local HRP = Character:FindFirstChild("HumanoidRootPart")
+	if not HRP then return end
+
+	local OldPos = HRP.CFrame
+
+	local Camera = workspace.CurrentCamera
+	local OldCameraType = Camera.CameraType
+
+	Camera.CameraType = Enum.CameraType.Scriptable
+
+	HRP.CFrame = CFrame.new(-353, -7, 114)
+
+	task.wait(0.1)
+
+	HRP.CFrame = OldPos
+	Camera.CameraType = OldCameraType
+end)
+
+-- Телепорт вперёд
+Forward.MouseButton1Click:Connect(function()
+	local Character = Player.Character
+	if not Character then return end
+
+	local HRP = Character:FindFirstChild("HumanoidRootPart")
+	if not HRP then return end
+
+	HRP.CFrame = HRP.CFrame + (HRP.CFrame.LookVector * 2)
+end)
+
+-- NoClip
+local NoClipEnabled = false
+
+NoClipButton.MouseButton1Click:Connect(function()
+	NoClipEnabled = not NoClipEnabled
+
+	if NoClipEnabled then
+		NoClipButton.Text = "NoClip : ON"
+	else
+		NoClipButton.Text = "NoClip : OFF"
+	end
+end)
+
+RunService.Stepped:Connect(function()
+	if NoClipEnabled and Player.Character then
+		for _,v in ipairs(Player.Character:GetDescendants()) do
+			if v:IsA("BasePart") then
+				v.CanCollide = false
+			end
+		end
+	end
+end)
+
+-- Float
+local FloatEnabled = false
+local FloatPart
+
+FloatButton.MouseButton1Click:Connect(function()
+
+	FloatEnabled = not FloatEnabled
+
+	local Character = Player.Character
+	if not Character then return end
+
+	local HRP = Character:FindFirstChild("HumanoidRootPart")
+	if not HRP then return end
+
+	if FloatEnabled then
+
+		FloatButton.Text = "Float : ON"
+
+		if FloatPart then
+			FloatPart:Destroy()
+		end
+
+		FloatPart = Instance.new("Part")
+		FloatPart.Name = "DezlifeFloat"
+		FloatPart.Size = Vector3.new(10000,1,10000)
+		FloatPart.Position = HRP.Position - Vector3.new(0,4,0)
+		FloatPart.Anchored = true
+		FloatPart.Transparency = 1
+		FloatPart.CanCollide = true
+		FloatPart.Parent = workspace
+
+	else
+
+		FloatButton.Text = "Float : OFF"
+
+		if FloatPart then
+			FloatPart:Destroy()
+			FloatPart = nil
+		end
+
+	end
+end)
